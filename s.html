@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ascolta su Vibes</title>
+<meta name="description" content="Ti hanno mandato un brano: aprilo su Vibes. La tua musica, senza annunci, ovunque vai.">
+<meta property="og:title" content="🎧 Ascolta su Vibes">
+<meta property="og:description" content="Ti hanno mandato un brano: aprilo su Vibes. Senza annunci, senza piani.">
+<meta property="og:image" content="poster.jpg">
+<meta property="og:type" content="music.song">
+<meta name="theme-color" content="#0d0418">
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --purple:#7B2FF7; --magenta:#C2187A; --orange:#FF6A3D; --ink:#0d0418; --muted:rgba(255,255,255,.72); --glass:rgba(255,255,255,.08); --line:rgba(255,255,255,.14); }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:Outfit, system-ui, sans-serif; color:#fff; background:var(--ink); display:flex; align-items:center; justify-content:center; padding:28px 20px; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+  .bg { position:fixed; inset:-20%; background:center/cover no-repeat; filter:blur(70px) saturate(1.4); opacity:.55; transform:scale(1.1); z-index:-2; transition:background-image .4s; }
+  .bg::after { content:""; position:fixed; inset:0; background:radial-gradient(ellipse at top, rgba(123,47,247,.35), transparent 60%), linear-gradient(to bottom, rgba(13,4,24,.2), var(--ink) 85%); z-index:-1; }
+  .card { width:100%; max-width:420px; text-align:center; }
+  .brand { display:inline-flex; align-items:center; gap:10px; color:var(--muted); font-weight:600; letter-spacing:.02em; margin-bottom:26px; text-decoration:none; }
+  .brand img { width:30px; height:30px; }
+  .cover { width:min(78vw, 300px); aspect-ratio:1; border-radius:22px; margin:0 auto 22px; background:linear-gradient(135deg, var(--purple), var(--magenta), var(--orange)); background-size:cover; background-position:center; box-shadow:0 30px 70px rgba(0,0,0,.55); position:relative; }
+  .play { position:absolute; right:14px; bottom:14px; width:58px; height:58px; border-radius:50%; border:0; background:#fff; color:#111; font-size:24px; cursor:pointer; box-shadow:0 10px 25px rgba(0,0,0,.4); display:none; }
+  .play.on { display:block; }
+  h1 { font-size:28px; line-height:1.15; margin:0 0 6px; font-weight:800; }
+  .artist { color:var(--muted); font-size:18px; margin:0 0 26px; }
+  .btn { display:block; width:100%; padding:17px; border-radius:999px; font:600 18px Outfit, sans-serif; text-decoration:none; color:#fff; border:0; cursor:pointer; margin-bottom:12px; }
+  .primary { background:linear-gradient(90deg, var(--purple), var(--magenta), var(--orange)); box-shadow:0 12px 30px rgba(194,24,122,.35); }
+  .ghost { background:var(--glass); border:1px solid var(--line); }
+  .note { color:var(--muted); font-size:14px; line-height:1.5; margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div>
+<main class="card">
+  <a class="brand" href="./"><img src="logo.svg" alt=""> Vibes</a>
+  <div class="cover" id="cover"><button class="play" id="play" aria-label="Ascolta un'anteprima">▶</button></div>
+  <h1 id="title">Un brano per te</h1>
+  <p class="artist" id="artist">Aprilo su Vibes</p>
+  <a class="btn primary" id="open" href="#">Apri in Vibes</a>
+  <a class="btn ghost" href="./#scarica">Non hai Vibes? Scaricala gratis</a>
+  <p class="note">Vibes: la tua musica, senza annunci e senza piani. Per Android e Windows.</p>
+</main>
+<audio id="audio" preload="none"></audio>
+<script>
+// Links shared from Vibes: ?d=<deezer track id> | ?u=<song published on Vibes> | ?p=<shared playlist> | ?i=<invite code>
+// (+ optional t=title, a=artist, c=cover, so the page shows the song even before anything loads)
+const q = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const PKG = 'app.vibes.music';
+let path = '';
+if (q.get('d')) path = 'track/' + encodeURIComponent(q.get('d'));
+else if (q.get('u')) path = 'upload/' + encodeURIComponent(q.get('u'));
+else if (q.get('p')) path = 'playlist/' + encodeURIComponent(q.get('p'));
+else if (q.get('i')) path = 'invite/' + encodeURIComponent(q.get('i'));
+
+function show(title, artist, cover) {
+  if (title) { $('title').textContent = title; document.title = title + (artist ? ' · ' + artist : '') + ' · Vibes'; }
+  if (artist) $('artist').textContent = artist;
+  if (cover) { $('cover').style.backgroundImage = `url("${cover}")`; $('bg').style.backgroundImage = `url("${cover}")`; }
+}
+show(q.get('t'), q.get('a'), q.get('c'));
+if (q.get('p')) { $('artist').textContent = 'Playlist condivisa su Vibes'; if (!q.get('t')) $('title').textContent = 'Una playlist per te'; }
+if (q.get('i')) { $('title').textContent = 'Ti hanno invitato su Vibes'; $('artist').textContent = 'Codice: ' + q.get('i'); }
+
+// Android: intent link opens the app if installed, otherwise falls back to this site's download section.
+const fallback = location.origin + location.pathname.replace(/s\.html$/, '') + '#scarica';
+const isAndroid = /Android/i.test(navigator.userAgent);
+const appUrl = isAndroid
+  ? `intent://${path}#Intent;scheme=vibes;package=${PKG};S.browser_fallback_url=${encodeURIComponent(fallback)};end`
+  : `vibes://${path}`;
+$('open').href = path ? appUrl : './';
+// try once automatically (Android usually needs the tap, the button stays there)
+if (path && isAndroid) setTimeout(() => { location.href = appUrl; }, 350);
+
+// Deezer track: real title/cover/30 s preview through Deezer's public JSONP API (no key needed)
+if (q.get('d') && /^\d+$/.test(q.get('d'))) {
+  window.dzCb = (j) => {
+    if (!j || j.error) return;
+    show(j.title, (j.contributors && j.contributors.length ? j.contributors.map(c => c.name).join(', ') : j.artist && j.artist.name),
+      j.album && (j.album.cover_xl || j.album.cover_big));
+    if (j.preview) {
+      $('audio').src = j.preview; $('play').classList.add('on');
+      $('play').onclick = () => { const a = $('audio'); if (a.paused) { a.play(); $('play').textContent = '❚❚'; } else { a.pause(); $('play').textContent = '▶'; } };
+      $('audio').onended = () => { $('play').textContent = '▶'; };
+    }
+  };
+  const s = document.createElement('script');
+  s.src = `https://api.deezer.com/track/${q.get('d')}?output=jsonp&callback=dzCb`;
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
